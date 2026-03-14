@@ -6,16 +6,42 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct ContentView: View {
+    @Query private var appStates: [AppState]
+
     var body: some View {
-        Text("Postpartum Recovery Tracker")
-            .font(.title)
-            .padding()
-        // TODO: Implement NavigationSplitView and core screens (Today, Alerts, History, Resources)
+        NavigationStack {
+            if hasAcceptedMedicalDisclaimer {
+                WelcomeView()
+            } else {
+                MedicalDisclaimerView()
+            }
+        }
+    }
+
+    private var hasAcceptedMedicalDisclaimer: Bool {
+        sharedAppState?.hasAcceptedMedicalDisclaimer ?? false
+    }
+
+    private var sharedAppState: AppState? {
+        appStates.first(where: { $0.id == AppState.sharedID }) ?? appStates.first
     }
 }
 
 #Preview {
-    ContentView()
+    let schema = Schema([
+        AppState.self,
+        DailyCheckIn.self,
+        SymptomEvent.self,
+        Alert.self
+    ])
+    let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+    let container = try! ModelContainer(for: schema, configurations: [configuration])
+
+    NavigationStack {
+        ContentView()
+    }
+    .modelContainer(container)
 }
