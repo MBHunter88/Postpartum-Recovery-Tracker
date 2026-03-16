@@ -10,26 +10,17 @@ import SwiftData
 
 @main
 struct Postpartum_Recovery_TrackerApp: App {
-    private let transientModelContainer: ModelContainer = {
-        let schema = Schema([
-            AppState.self,
-            DailyCheckIn.self,
-            SymptomEvent.self,
-            Alert.self
-        ])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+    private let modelContainer: ModelContainer
 
-        do {
-            return try ModelContainer(for: schema, configurations: [configuration])
-        } catch {
-            fatalError("Could not create in-memory ModelContainer: \(error)")
-        }
-    }()
+    init() {
+        modelContainer = AppLaunchConfigurator.makeContainer()
+    }
 
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .modelContainer(transientModelContainer)
+                .modelContainer(modelContainer)
+                .tint(AppTheme.primary)
         }
     }
 }

@@ -12,20 +12,34 @@ struct HistoryView: View {
     @Query(sort: \DailyCheckIn.date, order: .reverse) private var entries: [DailyCheckIn]
 
     var body: some View {
-        List(entries, id: \.id) { e in
-            VStack(alignment: .leading, spacing: 4) {
-                Text(e.date.formatted(date: .abbreviated, time: .omitted))
-                    .font(.headline)
-                HStack(spacing: 12) {
-                    Label("Pain: \(e.painScore)", systemImage: "bolt.heart")
-                    Label("Mood: \(e.mood.friendlyName)", systemImage: "face.smiling")
-                    Label(e.bleedingLevel.displayName, systemImage: "drop.fill")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                ScreenHeader(
+                    title: "History",
+                    subtitle: "Review previous check-ins and recent recovery patterns.",
+                    systemImage: "clock.arrow.circlepath"
+                )
+
+                if entries.isEmpty {
+                    EmptyStateCard(
+                        title: "No check-ins yet",
+                        message: "Your daily entries will appear here once you start tracking.",
+                        systemImage: "calendar.badge.plus"
+                    )
+                } else {
+                    LazyVStack(spacing: 14) {
+                        ForEach(entries, id: \.id) { entry in
+                            DailyCheckInSummaryCard(entry: entry)
+                        }
+                    }
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
             }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 24)
         }
+        .background(AppTheme.background.ignoresSafeArea())
         .navigationTitle("History")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

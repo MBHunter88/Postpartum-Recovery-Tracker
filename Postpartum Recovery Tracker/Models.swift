@@ -23,6 +23,12 @@ enum BleedingLevel: String, Codable, CaseIterable {
     }
 }
 
+enum LochiaColor: String, Codable, CaseIterable {
+    case rubra
+    case serosa
+    case alba
+}
+
 enum BleedingColor: String, Codable, CaseIterable {
     case brightRed
     case pink
@@ -48,16 +54,83 @@ enum BleedingColor: String, Codable, CaseIterable {
     }
 }
 
+extension BleedingColor {
+    init(legacyLochiaColor: LochiaColor) {
+        switch legacyLochiaColor {
+        case .rubra:
+            self = .brightRed
+        case .serosa:
+            self = .pink
+        case .alba:
+            self = .whiteOrYellow
+        }
+    }
+
+    var legacyLochiaColor: LochiaColor {
+        switch self {
+        case .brightRed:
+            return .rubra
+        case .pink:
+            return .serosa
+        case .whiteOrYellow:
+            return .alba
+        }
+    }
+}
+
 enum Mood: String, Codable, CaseIterable {
-    case low
-    case okay
     case good
+    case okay
+    case overwhelmed
+    case low
 
     var friendlyName: String {
         switch self {
-        case .low: return "Low"
-        case .okay: return "Okay"
-        case .good: return "Good"
+        case .good: return "Doing okay"
+        case .okay: return "Tired and emotional"
+        case .overwhelmed: return "Overwhelmed"
+        case .low: return "Having a hard day"
+        }
+    }
+
+    var supportText: String {
+        switch self {
+        case .good:
+            return "Steady enough for today."
+        case .okay:
+            return "A little tender, teary, or worn down."
+        case .overwhelmed:
+            return "A lot feels heavy right now."
+        case .low:
+            return "Today feels especially hard."
+        }
+    }
+}
+
+extension Mood {
+    init(legacyMoodScore: Int) {
+        switch legacyMoodScore {
+        case ...2:
+            self = .low
+        case 3:
+            self = .overwhelmed
+        case 4:
+            self = .okay
+        default:
+            self = .good
+        }
+    }
+
+    var legacyMoodScore: Int {
+        switch self {
+        case .low:
+            return 1
+        case .overwhelmed:
+            return 3
+        case .okay:
+            return 4
+        case .good:
+            return 5
         }
     }
 }
@@ -78,19 +151,208 @@ enum AlertLevel: String, Codable, CaseIterable {
     case urgent
 }
 
+enum AlertSource: String, Codable {
+    case checkIn
+    case symptomEvent
+    case unknown
+}
+
 // MARK: - Models
+
+@Model
+final class UserProfile {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var birthDate: Date?
+    var deliveryDate: Date?
+    var careTeam: [CareTeamContact]
+    var careTeamPrimaryName: String
+    var careTeamPrimaryRole: String
+    var careTeamPrimaryPhone: String
+    var careTeamPrimaryEmail: String
+    var careTeamSecondaryName: String
+    var careTeamSecondaryRole: String
+    var careTeamSecondaryPhone: String
+    var careTeamSecondaryEmail: String
+    var medicalProviderName: String
+    var medicalProviderPhone: String
+    var doulaName: String
+    var doulaPhone: String
+    var emergencyContactName: String
+    var emergencyContactPhone: String
+    var partnerContactName: String
+    var partnerContactPhone: String
+    var usePartnerAsEmergencyContact: Bool
+    var welcomePhotoData: Data?
+
+    init(
+        id: UUID = UUID(),
+        name: String = "",
+        birthDate: Date? = nil,
+        deliveryDate: Date? = nil,
+        careTeam: [CareTeamContact] = [],
+        careTeamPrimaryName: String = "",
+        careTeamPrimaryRole: String = "",
+        careTeamPrimaryPhone: String = "",
+        careTeamPrimaryEmail: String = "",
+        careTeamSecondaryName: String = "",
+        careTeamSecondaryRole: String = "",
+        careTeamSecondaryPhone: String = "",
+        careTeamSecondaryEmail: String = "",
+        medicalProviderName: String = "",
+        medicalProviderPhone: String = "",
+        doulaName: String = "",
+        doulaPhone: String = "",
+        emergencyContactName: String = "",
+        emergencyContactPhone: String = "",
+        partnerContactName: String = "",
+        partnerContactPhone: String = "",
+        usePartnerAsEmergencyContact: Bool = false,
+        welcomePhotoData: Data? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.birthDate = birthDate
+        self.deliveryDate = deliveryDate
+        self.careTeam = careTeam
+        self.careTeamPrimaryName = careTeamPrimaryName
+        self.careTeamPrimaryRole = careTeamPrimaryRole
+        self.careTeamPrimaryPhone = careTeamPrimaryPhone
+        self.careTeamPrimaryEmail = careTeamPrimaryEmail
+        self.careTeamSecondaryName = careTeamSecondaryName
+        self.careTeamSecondaryRole = careTeamSecondaryRole
+        self.careTeamSecondaryPhone = careTeamSecondaryPhone
+        self.careTeamSecondaryEmail = careTeamSecondaryEmail
+        self.medicalProviderName = medicalProviderName
+        self.medicalProviderPhone = medicalProviderPhone
+        self.doulaName = doulaName
+        self.doulaPhone = doulaPhone
+        self.emergencyContactName = emergencyContactName
+        self.emergencyContactPhone = emergencyContactPhone
+        self.partnerContactName = partnerContactName
+        self.partnerContactPhone = partnerContactPhone
+        self.usePartnerAsEmergencyContact = usePartnerAsEmergencyContact
+        self.welcomePhotoData = welcomePhotoData
+    }
+
+    var hasProviderContact: Bool {
+        !preferredCareTeamContact.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+        !preferredCareTeamContact.phone.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+        !preferredCareTeamContact.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    var careTeamContacts: [CareTeamContact] {
+        let currentContacts = careTeam.filter(\.hasAnyValue)
+        if !currentContacts.isEmpty {
+            return currentContacts
+        }
+
+        let preferredPrimary = CareTeamContact(
+            name: careTeamPrimaryName,
+            role: careTeamPrimaryRole,
+            phone: careTeamPrimaryPhone,
+            email: careTeamPrimaryEmail
+        )
+        let preferredSecondary = CareTeamContact(
+            name: careTeamSecondaryName,
+            role: careTeamSecondaryRole,
+            phone: careTeamSecondaryPhone,
+            email: careTeamSecondaryEmail
+        )
+
+        var contacts = [preferredPrimary, preferredSecondary].filter(\.hasAnyValue)
+
+        if contacts.isEmpty {
+            let fallbackPrimary = CareTeamContact(
+                name: medicalProviderName,
+                role: "Medical provider",
+                phone: medicalProviderPhone,
+                email: ""
+            )
+            let fallbackSecondary = CareTeamContact(
+                name: doulaName,
+                role: "Doula",
+                phone: doulaPhone,
+                email: ""
+            )
+            contacts = [fallbackPrimary, fallbackSecondary].filter(\.hasAnyValue)
+        }
+
+        return contacts
+    }
+
+    var preferredCareTeamContact: CareTeamContact {
+        careTeamContacts.first ?? .empty
+    }
+
+    var effectiveEmergencyContactName: String {
+        if usePartnerAsEmergencyContact {
+            return partnerContactName
+        }
+        return emergencyContactName
+    }
+
+    var effectiveEmergencyContactPhone: String {
+        if usePartnerAsEmergencyContact {
+            return partnerContactPhone
+        }
+        return emergencyContactPhone
+    }
+}
+
+struct CareTeamContact: Identifiable, Hashable, Codable {
+    var id: UUID
+    var name: String
+    var role: String
+    var phone: String
+    var email: String
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        role: String,
+        phone: String,
+        email: String
+    ) {
+        self.id = id
+        self.name = name
+        self.role = role
+        self.phone = phone
+        self.email = email
+    }
+
+    static var empty: CareTeamContact {
+        CareTeamContact(name: "", role: "", phone: "", email: "")
+    }
+
+    var hasAnyValue: Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+        !role.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+        !phone.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+        !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    var displayTitle: String {
+        let trimmedRole = role.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmedRole.isEmpty ? name : "\(name) · \(trimmedRole)"
+    }
+}
 
 @Model
 final class DailyCheckIn {
     @Attribute(.unique) var id: UUID
     var date: Date
     var painScore: Int
+    var lochiaColorRaw: LochiaColor
+    var moodScore: Int
     var bleedingLevelRaw: BleedingLevel
     var bleedingColorRaw: BleedingColor
     var moodRaw: Mood
     var phq2Q1: Bool
     var phq2Q2: Bool
     var temperatureF: Double?
+    var bloodPressureSystolic: Int?
+    var bloodPressureDiastolic: Int?
     var notes: String?
     var consentGiven: Bool
     var isLocalOnly: Bool
@@ -105,6 +367,8 @@ final class DailyCheckIn {
         phq2Q1: Bool,
         phq2Q2: Bool,
         temperatureF: Double? = nil,
+        bloodPressureSystolic: Int? = nil,
+        bloodPressureDiastolic: Int? = nil,
         notes: String? = nil,
         consentGiven: Bool = false,
         isLocalOnly: Bool = true
@@ -112,19 +376,25 @@ final class DailyCheckIn {
         self.id = id
         self.date = date
         self.painScore = painScore
+        self.lochiaColorRaw = bleedingColor.legacyLochiaColor
+        self.moodScore = mood.legacyMoodScore
         self.bleedingLevelRaw = bleedingLevel
         self.bleedingColorRaw = bleedingColor
         self.moodRaw = mood
         self.phq2Q1 = phq2Q1
         self.phq2Q2 = phq2Q2
         self.temperatureF = temperatureF
+        self.bloodPressureSystolic = bloodPressureSystolic
+        self.bloodPressureDiastolic = bloodPressureDiastolic
         self.notes = notes
         self.consentGiven = consentGiven
         self.isLocalOnly = isLocalOnly
     }
 
     var bleedingLevel: BleedingLevel { bleedingLevelRaw }
+    var legacyLochiaColor: LochiaColor { lochiaColorRaw }
     var bleedingColor: BleedingColor { bleedingColorRaw }
+    var legacyMood: Int { moodScore }
     var mood: Mood { moodRaw }
 }
 
@@ -159,6 +429,8 @@ final class Alert {
     var timestamp: Date
     var levelRaw: AlertLevel
     var reason: String
+    var triggerKey: String
+    var sourceRaw: AlertSource
     var resolved: Bool
     var isSensitive: Bool
 
@@ -167,6 +439,8 @@ final class Alert {
         timestamp: Date,
         level: AlertLevel,
         reason: String,
+        triggerKey: String? = nil,
+        source: AlertSource = .unknown,
         resolved: Bool = false,
         isSensitive: Bool = false
     ) {
@@ -174,9 +448,12 @@ final class Alert {
         self.timestamp = timestamp
         self.levelRaw = level
         self.reason = reason
+        self.triggerKey = triggerKey ?? reason
+        self.sourceRaw = source
         self.resolved = resolved
         self.isSensitive = isSensitive
     }
 
     var level: AlertLevel { levelRaw }
+    var source: AlertSource { sourceRaw }
 }

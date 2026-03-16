@@ -9,20 +9,33 @@ import SwiftUI
 import SwiftData
 
 struct ContentView: View {
+    @Query private var profiles: [UserProfile]
     @Query private var appStates: [AppState]
 
     var body: some View {
         NavigationStack {
-            if hasAcceptedMedicalDisclaimer {
-                WelcomeView()
+            if shouldShowOnboarding {
+                OnboardingFlowView()
             } else {
-                MedicalDisclaimerView()
+                WelcomeView()
             }
         }
     }
 
-    private var hasAcceptedMedicalDisclaimer: Bool {
-        sharedAppState?.hasAcceptedMedicalDisclaimer ?? false
+    private var hasPersistedAgreement: Bool {
+        guard let state = sharedAppState else { return false }
+
+        return state.hasAcceptedMedicalDisclaimer &&
+            state.hasAcceptedPrivacyPolicy &&
+            state.hasAcceptedLiabilityWaiver
+    }
+
+    private var hasCompletedProfilePrompt: Bool {
+        sharedAppState?.hasCompletedProfilePrompt ?? false
+    }
+
+    private var shouldShowOnboarding: Bool {
+        !hasPersistedAgreement || (profiles.isEmpty && !hasCompletedProfilePrompt)
     }
 
     private var sharedAppState: AppState? {
@@ -31,17 +44,8 @@ struct ContentView: View {
 }
 
 #Preview {
-    let schema = Schema([
-        AppState.self,
-        DailyCheckIn.self,
-        SymptomEvent.self,
-        Alert.self
-    ])
-    let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(for: schema, configurations: [configuration])
-
     NavigationStack {
         ContentView()
     }
-    .modelContainer(container)
+    .modelContainer(PersistenceController.inMemory())
 }

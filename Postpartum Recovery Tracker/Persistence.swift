@@ -2,33 +2,35 @@ import Foundation
 import SwiftData
 
 enum PersistenceController {
+    static let currentSchema = Schema(versionedSchema: RecoverySchemaV3.self)
+
     static let shared: ModelContainer = {
-        let schema = Schema([
-            AppState.self,
-            DailyCheckIn.self,
-            SymptomEvent.self,
-            Alert.self
-        ])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-        do {
-            return try ModelContainer(for: schema, configurations: [configuration])
-        } catch {
-            fatalError("Failed to create ModelContainer: \(error)")
-        }
+        makeContainer()
     }()
 
     static func inMemory() -> ModelContainer {
-        let schema = Schema([
-            AppState.self,
-            DailyCheckIn.self,
-            SymptomEvent.self,
-            Alert.self
-        ])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        makeContainer(isStoredInMemoryOnly: true)
+    }
+
+    static func makeContainer(
+        isStoredInMemoryOnly: Bool = false,
+        url: URL? = nil
+    ) -> ModelContainer {
+        let configuration: ModelConfiguration
+        if let url {
+            configuration = ModelConfiguration(schema: currentSchema, url: url)
+        } else {
+            configuration = ModelConfiguration(schema: currentSchema, isStoredInMemoryOnly: isStoredInMemoryOnly)
+        }
+
         do {
-            return try ModelContainer(for: schema, configurations: [configuration])
+            return try ModelContainer(
+                for: currentSchema,
+                migrationPlan: RecoveryMigrationPlan.self,
+                configurations: [configuration]
+            )
         } catch {
-            fatalError("Failed to create in-memory ModelContainer: \(error)")
+            fatalError("Failed to create ModelContainer: \(error)")
         }
     }
 }

@@ -3,33 +3,82 @@ import SwiftData
 
 struct MedicalDisclaimerView: View {
     @Environment(\.modelContext) private var modelContext
+    @Query private var profiles: [UserProfile]
     @Query private var appStates: [AppState]
-    @State private var isLocalOnly: Bool = true
+
+    let onAccepted: (() -> Void)?
+
+    @State private var hasAgreed = false
     @State private var saveErrorMessage: String?
 
+    init(onAccepted: (() -> Void)? = nil) {
+        self.onAccepted = onAccepted
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Important Information")
-                .font(.title)
-                .bold()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                ScreenHeader(
+                    title: "Important Information",
+                    subtitle: AgreementContent.subtitle,
+                    systemImage: "doc.text.magnifyingglass"
+                )
 
-            Text("This app is not a medical device and does not provide medical advice. If you experience heavy bleeding, chest pain, shortness of breath, severe headache, fever, or any concerning symptoms, contact your healthcare provider or emergency services.")
+                LaunchAgreementCard(
+                    title: "Medical Disclaimer",
+                    bodyText: AgreementContent.medicalDisclaimer
+                )
 
-            Toggle("Store my data only on this device", isOn: $isLocalOnly)
-                .accessibilityHint("Keep data private to this device")
+                LaunchAgreementCard(
+                    title: "Privacy Policy",
+                    bodyText: AgreementContent.privacyPolicy
+                )
 
-            Button(action: accept) {
-                Text("I Understand")
-                    .frame(maxWidth: .infinity)
+                LaunchAgreementCard(
+                    title: "Liability Waiver",
+                    bodyText: AgreementContent.liabilityWaiver
+                )
+
+                VStack(alignment: .leading, spacing: 16) {
+                    ToggleCard(isOn: $hasAgreed) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("I have read and agree to these terms")
+                                .appStyle(.bodyStrong)
+                            Text("You must agree before continuing to use the app.")
+                                .appStyle(.supporting)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Your data stays on this device")
+                            .appStyle(.bodyStrong)
+                        Text(LocalizedCopy.Agreement.localOnlyNotice)
+                            .appStyle(.supporting)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(AppTheme.highlight.opacity(0.8))
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                    if !hasProfile {
+                        Text("Without a saved profile, this agreement will appear again the next time the app launches.")
+                            .appStyle(.supporting)
+                            .padding(14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(AppTheme.highlight.opacity(0.8))
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+
+                    Button("Agree and Continue", action: accept)
+                        .buttonStyle(CalmPrimaryButtonStyle())
+                        .disabled(!hasAgreed)
+                }
+                .calmCard()
             }
-            .buttonStyle(.borderedProminent)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 24)
         }
-        .padding()
-        .onAppear {
-            if let state = sharedAppState {
-                isLocalOnly = state.isLocalOnlyStorage
-            }
-        }
+        .background(AppTheme.background.ignoresSafeArea())
         .alert("Unable to Save Preferences", isPresented: saveErrorPresented) {
             Button("OK", role: .cancel) {
                 saveErrorMessage = nil
@@ -40,22 +89,33 @@ struct MedicalDisclaimerView: View {
     }
 
     private func accept() {
-        if let state = sharedAppState {
-            state.hasAcceptedMedicalDisclaimer = true
-            state.isLocalOnlyStorage = isLocalOnly
-        } else {
-            let state = AppState(
-                id: AppState.sharedID,
-                hasAcceptedMedicalDisclaimer: true,
-                isLocalOnlyStorage: isLocalOnly
-            )
+        let state = sharedAppState ?? AppState(id: AppState.sharedID)
+        if sharedAppState == nil {
             modelContext.insert(state)
         }
+
+        state.isLocalOnlyStorage = true
+
+        if hasProfile {
+            state.hasAcceptedMedicalDisclaimer = true
+            state.hasAcceptedPrivacyPolicy = true
+            state.hasAcceptedLiabilityWaiver = true
+        } else {
+            state.hasAcceptedMedicalDisclaimer = false
+            state.hasAcceptedPrivacyPolicy = false
+            state.hasAcceptedLiabilityWaiver = false
+        }
+
         do {
             try modelContext.save()
+            onAccepted?()
         } catch {
             saveErrorMessage = error.localizedDescription
         }
+    }
+
+    private var hasProfile: Bool {
+        profiles.first != nil
     }
 
     private var sharedAppState: AppState? {
@@ -70,8 +130,29 @@ struct MedicalDisclaimerView: View {
     }
 }
 
+enum AgreementContent {
+    static let subtitle = LocalizedCopy.Agreement.subtitle
+    static let medicalDisclaimer = LocalizedCopy.Agreement.medicalDisclaimer
+    static let privacyPolicy = LocalizedCopy.Agreement.privacyPolicy
+    static let liabilityWaiver = LocalizedCopy.Agreement.liabilityWaiver
+}
+
+private struct LaunchAgreementCard: View {
+    let title: String
+    let bodyText: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .appStyle(.sectionTitle)
+            Text(bodyText)
+                .appStyle(.supporting)
+        }
+        .calmCard()
+    }
+}
+
 #Preview {
-    let container = try! ModelContainer(for: AppState.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     return MedicalDisclaimerView()
-        .modelContainer(container)
+        .modelContainer(PersistenceController.inMemory())
 }
