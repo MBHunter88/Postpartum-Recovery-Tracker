@@ -41,7 +41,7 @@ Support the fourth trimester with a gentle, structured daily check-in, early det
 - History View
   - Recent entries and trends at a glance
 - Supportive Guidance
-  - “What to watch for” + “When to call” inline content
+  - "What to watch for" + "When to call" inline content
 - Shareable Summary (V1)
   - Weekly text summary suitable to paste into a portal/email
 
@@ -72,7 +72,7 @@ Support the fourth trimester with a gentle, structured daily check-in, early det
   - Persistable enums for bleeding/lochia/symptoms
 - Rule Engine: Small, testable Swift helper that evaluates new entries and emits alerts
 - UI: SwiftUI NavigationSplitView
-  - Sidebar: Today’s Check-In, History, Alerts, Resources
+  - Sidebar: Today's Check-In, History, Alerts, Resources
   - Detail: Form, lists, and guidance content
 - Privacy: All data stored locally; no network calls in MVP
 
@@ -112,22 +112,22 @@ Enums:
 
 Evaluates each new DailyCheckIn and SymptomEvent:
 
-- If temperatureF ≥ 100.4 → urgent alert: “Fever”
-- If bleedingLevel == heavy OR symptom == heavyBleeding → urgent alert: “Heavy bleeding”
-- If painScore ≥ 7 today and yesterday ≥ 7 → attention alert: “Persistent severe pain”
-- If phq2Q1 || phq2Q2 → attention alert: “Mood screen positive”
+- If temperatureF ≥ 100.4 → urgent alert: "Fever"
+- If bleedingLevel == heavy OR symptom == heavyBleeding → urgent alert: "Heavy bleeding"
+- If painScore ≥ 7 today and yesterday ≥ 7 → attention alert: "Persistent severe pain"
+- If phq2Q1 || phq2Q2 → attention alert: "Mood screen positive"
 - If symptom in [chestPain, shortnessOfBreath, legPainSwelling] → urgent alert
 
 Alerts include:
 - Clear reason and timestamp
-- Next-step guidance (“Call your provider,” “Go to the ER,” “Self-care suggestions”)
+- Next-step guidance ("Call your provider," "Go to the ER," "Self-care suggestions")
 
 ---
 
 ## UI/UX Flow
 
 - Onboarding (later): one screen with reassurance and privacy notice
-- Today’s Check-In
+- Today's Check-In
   - Short form with steppers/pickers and optional fields
   - Save triggers rule evaluation → alert if needed
 - Alerts
@@ -145,7 +145,7 @@ Alerts include:
 
 ### Phase 1: MVP (Weeks 1–3)
 - Implement SwiftData models and migrations
-- Build Today’s Check-In form
+- Build Today's Check-In form
 - Build Alerts list and History list
 - Implement rule engine (sync, local)
 - Add weekly text summary generator
@@ -158,7 +158,7 @@ Deliverable: Local-only app with daily check-ins, alerts, and history.
 - Refine copy and tone with clinician review
 - Add reminders/notifications for daily check-in
 - Enhance history with simple charts (pain/mood over time)
-- Add “Resolve alert” flow with notes
+- Add "Resolve alert" flow with notes
 - Expand resources and emergency guidance
 - More tests; stabilize persistence
 
@@ -186,11 +186,11 @@ Deliverable: Local-only app with daily check-ins, alerts, and history.
 
 ---
 
-## Example Navigation Structure 
+## Example Navigation Structure
 
 - NavigationSplitView
   - Sidebar
-    - Today’s Check-In
+    - Today's Check-In
     - Alerts
     - History
     - Resources
@@ -221,4 +221,4 @@ Deliverable: Local-only app with daily check-ins, alerts, and history.
 - Daily completion rate of check-ins
 - Time-to-first alert (if applicable)
 - Number of alerts acknowledged/resolved
-- Qualitative feedback: “I knew when to call,” “This reduced my worry”
+- Qualitative feedback: "I knew when to call," "This reduced my worry"

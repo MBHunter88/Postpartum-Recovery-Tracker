@@ -1,5 +1,7 @@
-# Xcode
+# macOS
 .DS_Store
+
+# Xcode
 */build/
 build/
 DerivedData/
@@ -60,3 +62,11 @@ Library/Developer/CoreSimulator/Devices/
 *.temp
 Thumbs.db
 ehthumbs.db
+
+# Internal notes not for public repo
+CLINICIAN_ALERT_REVIEW.md
+CLINICIAN_ALERT_REVIEW_MEMO.md
+CLINICIAN_REVIEW_EMAIL_DRAFT.md
+MIGRATION_READINESS.md
+PRODUCTION_CHECKLIST.md
+Postpartum Recovery Tracker/Untitled.txt
